@@ -36,36 +36,36 @@ bind x g = (x,0) : map (\(c,i) -> (c,i+1)) g
 -- ===========================================================
 
 -- Índice da PRIMEIRA ocorrência do nome (respeita sombreamento)
+-- Como 'bind' coloca o nome mais interno na frente, a primeira ocorrência
+-- na lista é sempre a ligação mais próxima.
 findfirst :: Char -> Gamma -> Int
-findfirst = undefined
+findfirst x g = case lookup x g of
+  Just i  -> i
+  Nothing -> error ("Variavel livre sem indice no contexto: " ++ [x])
 
 -- Nome associado ao índice n
 findName :: Int -> Gamma -> Char
-findName = undefined
+findName n g = case [c | (c, i) <- g, i == n] of
+  (c:_) -> c
+  []    -> error ("Indice sem nome no contexto: " ++ show n)
 
--- Nome novo que não aparece em Gamma (ex.: primeira letra de ['a'..'z'] livre)
+-- Nome novo que não aparece em Gamma (primeira letra livre de a..z, depois A..Z)
 freshName :: Gamma -> Char
-freshName = undefined
+freshName g = case [c | c <- ['a'..'z'] ++ ['A'..'Z'], c `notElem` map fst g] of
+  (c:_) -> c
+  []    -> error "Sem nomes novos disponiveis"
 
 -- Versão auxiliar COM contexto (precisa dele para entrar nas abstrações)
 removeNamesG :: Gamma -> Term -> NTerm
-removeNamesG = undefined
--- dicas: Var x -> NVar (findfirst x g)
---        Abs x t -> NAbs (removeNamesG (bind x g) t)
---        App a b -> NApp (removeNamesG g a) (removeNamesG g b)
+removeNamesG g (Var x)     = NVar (findfirst x g)
+removeNamesG g (Abs x t)   = NAbs (removeNamesG (bind x g) t)
+removeNamesG g (App t1 t2) = NApp (removeNamesG g t1) (removeNamesG g t2)
 
 restoreNamesG :: Gamma -> NTerm -> Term
-restoreNamesG = undefined
--- dicas: NVar n -> Var (findName n g)
---        NAbs t -> let x = freshName g in Abs x (restoreNamesG (bind x g) t)
---        NApp a b -> App (restoreNamesG g a) (restoreNamesG g b)
-
--- Versões finais, SEM Gamma na assinatura (usadas no main)
-removeNames :: Term -> NTerm
-removeNames = removeNamesG gamma1
-
-restoreNames :: NTerm -> Term
-restoreNames = restoreNamesG gamma1
+restoreNamesG g (NVar n)     = Var (findName n g)
+restoreNamesG g (NAbs t)     = let x = freshName g
+                               in Abs x (restoreNamesG (bind x g) t)
+restoreNamesG g (NApp t1 t2) = App (restoreNamesG g t1) (restoreNamesG g t2)
 
 -- ===========================================================
 --  shifting e substituição em termos nameless: ok 
