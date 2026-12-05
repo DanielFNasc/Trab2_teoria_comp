@@ -68,22 +68,27 @@ restoreNames :: NTerm -> Term
 restoreNames = restoreNamesG gamma1
 
 -- ===========================================================
--- PESSOA 3: shifting e substituição nameless (livro 6.2.1 e 6.2.4)
+--  shifting e substituição em termos nameless: ok 
+-- já integrado 
 -- ===========================================================
 
 -- shifting t c d: soma d aos índices >= c (c = cutoff)
 shifting :: NTerm -> Int -> Int -> NTerm
-shifting = undefined
--- dicas: NVar k   -> if k < c then NVar k else NVar (k+d)
---        NAbs t   -> NAbs (shifting t (c+1) d)
---        NApp a b -> NApp (shifting a c d) (shifting b c d)
+shifting (NVar k) c d
+  | k < c     = NVar k
+  | otherwise = NVar (k + d)
+shifting (NAbs t1) c d    = NAbs (shifting t1 (c + 1) d)   -- entrou num lambda: c+1
+shifting (NApp t1 t2) c d = NApp (shifting t1 c d) (shifting t2 c d)
 
--- subsN j s t = [j -> s] t
+-- subsN j s t = [j -> s] t   
+-- troca a variável de índice j por s dentro de t
 subsN :: Int -> NTerm -> NTerm -> NTerm
-subsN = undefined
--- dicas: NVar k   -> if k == j then s else NVar k
---        NAbs t   -> NAbs (subsN (j+1) (shifting s 0 1) t)
---        NApp a b -> NApp (subsN j s a) (subsN j s b)
+subsN j s (NVar k)
+  | k == j    = s
+  | otherwise = NVar k
+subsN j s (NAbs t1)    = NAbs (subsN (j + 1) (shifting s 0 1) t1)
+  -- sob um lambda, o índice alvo vira j+1 e s sobe 1 (o contexto ficou maior)
+subsN j s (NApp t1 t2) = NApp (subsN j s t1) (subsN j s t2)
 
 -- ===========================================================
 -- PESSOA 4: avaliação call-by-value em termos nameless
