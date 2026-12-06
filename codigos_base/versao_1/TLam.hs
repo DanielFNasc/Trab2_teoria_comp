@@ -98,20 +98,45 @@ subsN j s (NApp t1 t2) = NApp (subsN j s t1) (subsN j s t2)
 subsTop :: NTerm -> NTerm -> NTerm
 subsTop v2 t12 = shifting (subsN 0 (shifting v2 0 1) t12) 0 (-1)
 
--- DECISÃO DO GRUPO: NVar conta como valor? (o livro: só abstrações;
--- o isVal com nomes da professora: Var também). Combinem e documentem.
+-- Criterio de Pierce (Fig. 5-3): somente abstracoes sao valores.
+-- Tratamento de variaveis como valores pendente de confirmacao do grupo.
 isValN :: NTerm -> Bool
-isValN = undefined
-
+isValN (NAbs _) = True
+isValN _        = False
 -- UM passo de avaliação (livro, Fig. 5-3)
-evalN :: NTerm -> NTerm
-evalN = undefined
--- dicas (nesta ordem):
---   NApp (NAbs t12) v2 | isValN v2 -> subsTop v2 t12      -- E-AppAbs
---   NApp v1 t2 | isValN v1         -> NApp v1 (evalN t2)  -- E-App2
---   NApp t1 t2                     -> NApp (evalN t1) t2  -- E-App1
---   t                              -> t                   -- sem regra
+-- Executa um passo, indicando se alguma regra foi aplicada
+evalNStep :: NTerm -> Maybe NTerm
 
--- Repete evalN até a forma normal (para quando um passo não muda o termo)
+-- E-AppAbs: reducao beta
+evalNStep (NApp (NAbs t12) v2)
+  | isValN v2 = Just (subsTop v2 t12)
+
+-- E-App2: avalia o argumento
+evalNStep (NApp v1 t2)
+  | isValN v1 =
+      case evalNStep t2 of
+        Just t2' -> Just (NApp v1 t2')
+        Nothing  -> Nothing
+
+-- E-App1: avalia o lado esquerdo
+evalNStep (NApp t1 t2) =
+  case evalNStep t1 of
+    Just t1' -> Just (NApp t1' t2)
+    Nothing  -> Nothing
+
+-- Nenhuma regra aplicavel
+evalNStep _ = Nothing
+
+-- Interface publica: um passo de avaliacao
+evalN :: NTerm -> NTerm
+evalN t =
+  case evalNStep t of
+    Just t' -> t'
+    Nothing -> t
+
+-- Repete a avaliacao ate que nenhuma regra seja aplicavel
 evalNRec :: NTerm -> NTerm
-evalNRec = undefined
+evalNRec t =
+  case evalNStep t of
+    Just t' -> evalNRec t'
+    Nothing -> t
