@@ -1,6 +1,6 @@
 module Main where
 
-import Parser (lexer, parserLam)
+import Parser (Term, lexer, parserLam)
 import TLam
 
 -- Cada saída encaixa na entrada da próxima (composição com o ponto):

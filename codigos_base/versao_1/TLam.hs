@@ -67,6 +67,11 @@ restoreNamesG g (NAbs t)     = let x = freshName g
                                in Abs x (restoreNamesG (bind x g) t)
 restoreNamesG g (NApp t1 t2) = App (restoreNamesG g t1) (restoreNamesG g t2)
 
+removeNames :: Term -> NTerm
+removeNames = removeNamesG gamma1
+
+restoreNames :: NTerm -> Term
+restoreNames = restoreNamesG gamma1
 -- ===========================================================
 --  shifting e substituição em termos nameless: ok 
 -- já integrado 
